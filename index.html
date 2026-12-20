@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lean Six Sigma case study: daily Speech Analytics engine vs Evaluation system check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0e1b2c;--ink2:#18304a;--slate:#47566a;--mist:#eef2f7;--paper:#f8fafc;--line:#d3dbe6;
+  --blue:#2a78d6;--blue-l:#8fbaf0;--orange:#eb6834;--orange-l:#f4a27e;--fg:#142033;--mut:#5a6a7e;--card:#ffffff;
+  --serif:"IBM Plex Serif",Georgia,serif;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:6px;
+}
+@media(prefers-color-scheme:dark){:root{--paper:#0f1722;--mist:#141e2c;--card:#18243a;--line:#2a3a52;--fg:#e6ecf5;--mut:#9fb0c6;--blue:#5aa2f0;--orange:#f08a5c}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--fg);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.num{font-variant-numeric:tabular-nums}
+
+/* hero */
+.hero{background:var(--ink);color:#e9eff7;padding:56px 24px 0}
+.hero-in{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:start}
+.hero h1{font:600 clamp(2rem,4.4vw,3.3rem)/1.1 var(--serif);margin:0 0 18px;letter-spacing:-.01em}
+.hero p.lead{color:#b4c3d6;font-size:1.05rem;max-width:52ch;margin:0 0 8px}
+.hero p.note{color:#7f91a8;font-size:.85rem;max-width:52ch;margin:14px 0 0}
+.ledger{background:var(--ink2);border:1px solid #2b4666;border-radius:var(--r);padding:14px 16px 12px;font-size:.82rem}
+.ledger .hd,.ledger .row{display:grid;grid-template-columns:.9fr 1.05fr 1.3fr;gap:10px;align-items:center}
+.ledger .hd{color:#8ea4be;font-weight:600;padding-bottom:8px;border-bottom:1px solid #2b4666;margin-bottom:4px}
+.ledger .row{padding:4px 0;border-bottom:1px dashed #243b57}
+.chip{display:inline-block;white-space:nowrap;background:#0e2238;border:1px solid #2f4d70;color:#cfe0f5;border-radius:4px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.chip+.chip{margin-left:5px}
+.chip.ghost{background:transparent;border-style:dashed;color:#6f86a3}
+.tag{color:#6f86a3}
+.row.bad .tag{color:var(--orange-l);font-weight:600}
+.row.bad .chip{border-color:var(--orange)}
+.ledger .tot{display:grid;grid-template-columns:.9fr 1.05fr 1.3fr;gap:10px;padding-top:9px;font-weight:600;color:#fff}
+.ledger .tot span:nth-child(2){color:#8ea4be;font-weight:500}
+.kpis{max-width:1120px;margin:44px auto 0;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #2b4666}
+.kpi{padding:22px 22px 26px 0;border-right:1px solid #2b4666}
+.kpi+.kpi{padding-left:22px}
+.kpi:last-child{border-right:0}
+.kpi b{display:block;font:600 2.1rem/1.1 var(--serif);color:#fff;margin-bottom:6px}
+.kpi span{display:block;color:#b4c3d6;font-size:.92rem;line-height:1.4}
+.kpi small{display:block;color:#7f91a8;margin-top:6px;font-size:.78rem}
+
+/* layout */
+.shell{max-width:1120px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:168px 1fr;gap:48px}
+.rail{position:sticky;top:0;align-self:start;padding-top:36px}
+.rail ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--line)}
+.rail a{display:block;padding:7px 0 7px 16px;margin-left:-1px;border-left:2px solid transparent;color:var(--mut);text-decoration:none;font-size:.93rem}
+.rail a b{font-weight:500;color:var(--mut);margin-right:8px;font-variant-numeric:tabular-nums}
+.rail a.on{border-left-color:var(--orange);color:var(--fg);font-weight:600}
+.rail a.on b{color:var(--orange)}
+main{padding:36px 0 72px;min-width:0}
+section{padding:0 0 44px;margin:0 0 44px;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+h2{font:600 1.7rem/1.2 var(--serif);margin:0 0 6px;letter-spacing:-.005em}
+.sub{color:var(--mut);margin:0 0 20px;max-width:64ch}
+h3{font:600 1rem/1.3 var(--sans);margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.cols.three{grid-template-columns:repeat(3,1fr);gap:16px}
+.cols.wide{grid-template-columns:1.25fr 1fr}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.panel.tint{background:var(--mist)}
+.src{font-size:.78rem;color:var(--mut)}
+ul.tight{margin:0;padding-left:1.1em}ul.tight li{margin:3px 0}
+.big{font:600 2.4rem/1 var(--serif);color:var(--blue)}
+.pair{display:flex;align-items:baseline;gap:14px;margin:6px 0 10px}
+.pair .arrow{color:var(--mut);font-size:1.4rem}
+.pair .big.o{color:var(--orange)}
+
+/* pareto */
+.bars{display:grid;gap:9px;margin:14px 0 4px}
+.bar{display:grid;grid-template-columns:190px 1fr 92px;gap:12px;align-items:center;font-size:.92rem}
+.bar .track{background:var(--mist);height:22px;border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;background:var(--blue);border-radius:3px}
+.bar.top .fill{background:var(--orange)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.bar .v i{font-style:normal;font-weight:400;color:var(--mut)}
+
+/* why chain */
+.chain{list-style:none;margin:0;padding:0;counter-reset:w}
+.chain li{position:relative;padding:0 0 12px 30px;counter-increment:w;font-size:.93rem}
+.chain li:before{content:counter(w);position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:.72rem;display:grid;place-items:center}
+.chain li:after{content:"";position:absolute;left:9.5px;top:22px;bottom:2px;width:1px;background:var(--line)}
+.chain li:last-child{padding-bottom:0}.chain li:last-child:after{display:none}
+
+/* steps */
+.flow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.flow .panel b.big{display:block;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:.85rem}
+
+/* timeline */
+.tl{list-style:none;margin:0;padding:0;column-count:2;column-gap:32px}
+.tl li{break-inside:avoid;display:grid;grid-template-columns:62px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.93rem}
+.tl li b{color:var(--orange);font-variant-numeric:tabular-nums}
+.tl li:last-child{border-bottom:1px solid var(--line)}
+
+.cta{display:inline-block;background:var(--orange);color:#fff;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:var(--r);margin-top:6px}
+.cta:hover{background:#d85a28}
+svg text{fill:var(--fg);font:12px var(--sans)}
+footer{max-width:1120px;margin:0 auto;padding:0 24px 48px;color:var(--mut);font-size:.85rem}
+
+@media(max-width:900px){
+  .hero-in,.cols,.cols.three,.cols.wide,.flow{grid-template-columns:1fr}.tl{column-count:1}
+  .kpis{grid-template-columns:1fr 1fr}.kpi:nth-child(2){border-right:0}.kpi:nth-child(3){padding-left:0}
+  .kpi{border-bottom:1px solid #2b4666}
+  .shell{grid-template-columns:minmax(0,1fr);gap:0}.rail{min-width:0}
+  .rail{position:sticky;top:0;z-index:5;background:var(--paper);padding:0;border-bottom:1px solid var(--line)}
+  .rail ol{display:flex;border:0;overflow-x:auto}
+  .rail a{border-left:0;border-bottom:2px solid transparent;padding:12px 14px;margin:0;white-space:nowrap}
+  .rail a.on{border-bottom-color:var(--orange)}
+  .bar{grid-template-columns:120px 1fr 78px;font-size:.85rem}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <h1>The totals matched closely enough. The records didn't.</h1>
+      <p class="lead">A Lean Six Sigma (DMAIC) project on the daily check between the Speech Analytics engine and the Evaluation system for a global luggage brand's customer-service programme: about 30 agents, 5,000+ AI evaluations a month, 4 channels, 12 scorecards.</p>
+      <p class="lead">I replaced a 45-minute totals-only comparison with a record-level check, and it found problems that the totals could never show.</p>
+      <p class="note">Client, employer and agent names are left out on purpose. The ledger here uses made-up IDs.</p>
+    </div>
+    <div class="ledger" role="img" aria-label="Illustration: two columns of records with equal totals but four mismatched rows">
+      <div class="hd"><span>Speech Analytics engine counted</span><span></span><span>Evaluation system evaluated</span></div>
+      <div id="rows"></div>
+      <div class="tot"><span>12 interactions</span><span>same total</span><span>12 evaluations</span></div>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><b>45 to 5 min</b><span>daily check time</span><small>Self-reported</small></div>
+    <div class="kpi"><b>~14 hours</b><span>released every month</span><small>Calculated: 40 min x about 21 days</small></div>
+    <div class="kpi"><b>105</b><span>duplicate evaluations found and removed</span><small>From exports</small></div>
+    <div class="kpi"><b>62%</b><span>of the apparent variance was a clock offset</span><small>From exports</small></div>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="rail" aria-label="Sections">
+    <ol>
+      <li><a href="#define"><b>1</b>Define</a></li>
+      <li><a href="#measure"><b>2</b>Measure</a></li>
+      <li><a href="#analyze"><b>3</b>Analyze</a></li>
+      <li><a href="#improve"><b>4</b>Improve</a></li>
+      <li><a href="#control"><b>5</b>Control</a></li>
+      <li><a href="#cycles"><b></b>Nine cycles</a></li>
+      <li><a href="#demo"><b></b>Try the demo</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section id="define">
+      <h2>Define</h2>
+      <p class="sub">Every working day, the interactions counted in the Speech Analytics engine had to match the AI evaluations in the Evaluation system, and the result went out in an email.</p>
+      <div class="cols">
+        <div class="panel">
+          <h3>What the old check was</h3>
+          <p>About 45 minutes of copying between four workbooks, comparing only daily totals. When totals differed, the gap went out as a number with no cause.</p>
+        </div>
+        <div class="panel tint">
+          <h3>What the email had to get right</h3>
+          <ul class="tight">
+            <li>Accurate counts, using the same rules on both platforms</li>
+            <li>Every gap explained down to record level</li>
+            <li>The email sent every working day</li>
+            <li>QA scores that can be trusted</li>
+          </ul>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:28px">
+        <h3>Project charter, written up after the project</h3>
+        <table>
+          <tr><th>Problem</th><td>The daily check compared totals only. Gaps went out with no cause, and one scorecard's QA score was inflated by double-scored emails.</td></tr>
+          <tr><th>Goal</th><td>Explain every daily gap to record level, in a few minutes, and keep the QA scores trustworthy.</td></tr>
+          <tr><th>In scope</th><td>The daily Speech Analytics engine and Evaluation system check, the daily email, and escalating defects to the platform owner.</td></tr>
+          <tr><th>Out of scope</th><td>Changing either platform itself. The platform owner fixes upstream defects.</td></tr>
+          <tr><th>Constraint</th><td>No API connectors or automation agents, so the tool had to be a single offline file.</td></tr>
+          <tr><th>People</th><td>Me as the analyst running the check, and a backup analyst who also uses it.</td></tr>
+          <tr><th>Timeline</th><td>Nine improvement cycles, 21 Oct to 23 Nov 2026.</td></tr>
+        </table>
+        <span class="src">The goal reflects what the project set out to do. I did not set a numeric target before starting.</span>
+      </div>
+
+      <div class="panel" style="margin-top:20px">
+        <h3>SIPOC: the daily check at a glance</h3>
+        <table>
+          <tr><th>Suppliers</th><td>Speech Analytics engine (interaction counts), Evaluation system (AI evaluations), the platform owner, the QA analyst (scores and survey responses)</td></tr>
+          <tr><th>Inputs</th><td>Speech Analytics engine export (with the Topic column), Evaluation system export, the agent and scorecard list, QA scores, survey responses</td></tr>
+          <tr><th>Process</th><td>Export both files, load them, match by record ID, explain each gap, copy the finished email</td></tr>
+          <tr><th>Outputs</th><td>The daily email, the list of unmatched records, escalations with evaluation IDs</td></tr>
+          <tr><th>Customers</th><td>The people who read the daily email, and the platform owner who receives escalations</td></tr>
+        </table>
+      </div>
+
+      <div class="panel" style="margin-top:20px">
+        <h3>Critical to quality: what the reader needs, and how it is measured</h3>
+        <table>
+          <tr><th>Need</th><th>What it means</th><th>How it is measured</th></tr>
+          <tr><td>Trust the counts</td><td>Same rules on both platforms</td><td>Daily gap after aligning clocks and rules</td></tr>
+          <tr><td>Know why</td><td>Every gap explained to record level</td><td>Cause breakdown must add up to the gap</td></tr>
+          <tr><td>Get it on time</td><td>Email sent every working day</td><td>Minutes to complete the check</td></tr>
+          <tr><td>Trust the scores</td><td>No double-scored evaluations</td><td>Evaluations per interaction, duplicates found</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section id="measure">
+      <h2>Measure</h2>
+      <p class="sub">First I reproduced the legacy spreadsheet logic exactly, and all 8 legacy pivots matched. Then I matched records by ID instead of comparing totals.</p>
+      <div class="cols wide">
+        <div>
+          <p>That exposed a problem in the measurement itself: the Evaluation system stores times 3 hours behind the Speech Analytics engine. Interactions late in the evening landed on the next day, so the same day looked different on each platform.</p>
+          <p class="src">For 1-20 Oct. From exports.</p>
+        </div>
+        <div class="panel">
+          <h3>Daily gap, 1-20 Oct</h3>
+          <div class="pair"><span class="big o num">109</span><span class="arrow">&rarr;</span><span class="big num">41</span></div>
+          <span class="src">as measured, then after aligning the clocks: 62% of the apparent variance was the clock, not the work</span>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:28px">
+        <h3>Where the process stands: about 4.0 sigma</h3>
+        <p>1-20 Nov: 30 of 5,279 counted interactions had no evaluation. That is about 5,700 defects per million (30 &divide; 5,279), or roughly 4.0 sigma using the usual 1.5 sigma shift.</p>
+        <span class="src">Calculated from exports. One opportunity per interaction, and a defect is a counted interaction with no evaluation. About half of the 30 are chat and SMS records whose IDs differ between platforms. This is the current state only: I do not have the record counts to calculate the starting sigma level.</span>
+      </div>
+    </section>
+
+    <section id="analyze">
+      <h2>Analyze</h2>
+      <p class="sub">140 mismatched records, 1-7 Nov, grouped by cause. One cause dominated, and totals hid it: duplicate scoring pushed one scorecard up while others went down, so the total looked close.</p>
+      <div class="panel">
+        <div class="bars" id="pareto"></div>
+        <p class="src" style="margin:10px 0 0">Share of 140 records. From exports.</p>
+      </div>
+      <div class="cols" style="margin-top:24px">
+        <div>
+          <h3>Five whys</h3>
+          <ol class="chain">
+            <li>One scorecard showed more evaluations than interactions.</li>
+            <li>One agent's emails had two evaluations each.</li>
+            <li>She was scored on the new brand's scorecard and on her old one.</li>
+            <li>Her old mapping had most likely not been removed at launch (a colleague's had).</li>
+            <li>No check compared evaluations per interaction.</li>
+          </ol>
+        </div>
+        <div class="panel tint">
+          <h3>Why it mattered</h3>
+          <div class="pair"><span class="big o num">90.13%</span><span class="arrow">&rarr;</span><span class="big num">88.35%</span></div>
+          <p>One supervisor scorecard's month-to-date score with and without the duplicates (1-5 Nov). Duplicates were about 49% of that scorecard's evaluations, and the same emails averaged 92.0 on the old scorecard against 81.6 on the new one.</p>
+          <span class="src">From exports</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="improve">
+      <h2>Improve</h2>
+      <p class="sub">An offline browser tool that checks every record and tells me why it doesn't match.</p>
+      <div class="flow">
+        <div class="panel"><b class="big num">9 &rarr; 3</b><p style="margin:0">manual steps. Export the files, drop them in and type the QA scores and survey responses, copy the finished email.</p></div>
+        <div class="panel tint"><h3>Mistake-proofing built in</h3>
+          <ul class="tight">
+            <li>Unknown agent names are flagged</li>
+            <li>New-brand roles can't be overwritten</li>
+            <li>Duplicate IDs are counted once</li>
+            <li>The cause breakdown must add up to the gap</li>
+            <li>Exports missing a required column are flagged</li>
+            <li>Saved settings migrate automatically</li>
+          </ul>
+        </div>
+      </div>
+      <p style="margin-top:16px">Defects that came from the platforms were escalated to the platform owner with record-level evidence and the evaluation IDs to remove.</p>
+      <p class="src">Constraint: company systems ruled out API connectors and automation agents, so the tool is a single offline browser file. Nothing to install, and data never leaves the machine.</p>
+    </section>
+
+    <section id="control">
+      <h2>Control</h2>
+      <p class="sub">Duplicates per day, 1-12 Nov. They stopped from 11 Nov, after the escalation (timing only: the data does not show the escalation caused it), and all 105 were later removed.</p>
+      <div class="panel"><svg id="run" viewBox="0 0 760 230" width="100%" role="img" aria-label="Run chart of duplicate evaluations per day, stopping on 11 November"></svg>
+      <p class="src" style="margin:6px 0 0">A 23 Nov export shows none left for that agent on the old email scorecard. From exports.</p></div>
+
+      <h3 style="margin-top:28px">Then the checks caught three more defects</h3>
+      <div class="cols three">
+        <div class="panel"><h3>A recurrence</h3><p style="font-size:.93rem">After the new-brand scorecards were back-filled, 12 of the same agent's SMS and voice interactions were double-scored again. The check flagged them with their evaluation IDs, and they were removed.</p></div>
+        <div class="panel"><h3>A broken input</h3><p style="font-size:.93rem">An export arrived without the column the count rules use. For 20 Nov, the same 7,152 interactions gave a daily gap of 117 without it and 7 with it. The tool now flags any export missing it.</p></div>
+        <div class="panel"><h3>A truncated agent name</h3><p style="font-size:.93rem">3 interactions arrived under a name that matched no one. The old lookup would have dropped them silently. The unknown-name alert flagged them, and I reported it.</p></div>
+      </div>
+      <p class="src" style="margin-top:12px">Status for 1-20 Nov: 5,279 counted interactions against 5,293 evaluations. 30 counted interactions (0.6%) have no evaluation, about half of them chat and SMS records whose IDs differ between platforms.</p>
+
+      <h3 style="margin-top:24px">Control plan</h3>
+      <table>
+        <tr><th>What is watched</th><th>Why</th></tr>
+        <tr><td>Month-to-date gap per scorecard</td><td>Shows where a gap is, not just that one exists</td></tr>
+        <tr><td>Double-scored records</td><td>The biggest cause, invisible in totals</td></tr>
+        <tr><td>New agent names</td><td>Catches roster changes and truncated names</td></tr>
+        <tr><td>Time-zone shifts</td><td>Stops the clock offset creating false gaps</td></tr>
+        <tr><td>Export completeness</td><td>A missing column silently inflates the gap</td></tr>
+      </table>
+      <p style="margin-top:12px">Sustained: the check is part of the standard daily process, and my backup analyst, who ran it manually before, uses it.</p>
+    </section>
+
+    <section id="cycles">
+      <h2>Nine improvement cycles in five weeks</h2>
+      <ol class="tl" style="margin-top:14px">
+        <li><b>21 Oct</b><span>Reproduced the 8 pivots, record-level reconciliation, found the time-zone bias</span></li>
+        <li><b>21 Oct</b><span>Survey tables and a colour-coded count table</span></li>
+        <li><b>26 Oct</b><span>Month-to-date total row, from team feedback</span></li>
+        <li><b>26 Oct</b><span>One-click month-to-date variance list export</span></li>
+        <li><b>6 Nov</b><span>Four new-brand scorecards added, double-scoring detection, protected roles</span></li>
+        <li><b>6 Nov</b><span>Escalation email with record list and a one-chart summary</span></li>
+        <li><b>17 Nov</b><span>105 duplicates mapped to evaluation IDs and removed</span></li>
+        <li><b>19-20 Nov</b><span>Email standard with fixed section order and variance breakdown</span></li>
+        <li><b>23 Nov</b><span>Input validation after a broken export inflated the gap from 7 to 117</span></li>
+      </ol>
+      <h3 style="margin-top:26px">Future state (a proposal, not a result)</h3>
+      <p>Scheduled data pulls, overnight reconciliation with stored history, statistical control-limit alerts, automatic tickets to the platform owner, and an AI-drafted root-cause note approved by a human.</p>
+    </section>
+
+    <section id="demo">
+      <h2>Try it yourself</h2>
+      <p class="sub">The real tool runs on client data, so I rebuilt the idea with a fictional company and synthetic data. Tick the fixes and watch the problem records behind the total shrink.</p>
+      <a class="cta" href="demo.html">Open the interactive demo</a>
+      <h3 style="margin-top:32px">How each number was measured</h3>
+      <table>
+        <tr><th>Figure</th><th>Source</th></tr>
+        <tr><td>45 min before, about 5 min after</td><td>Self-reported (45 min was the earlier analyst's time)</td></tr>
+        <tr><td>About 14 hours a month</td><td>Calculated: 40 min x about 21 working days</td></tr>
+        <tr><td>105 duplicates, 54% share, 62% clock share, score effect</td><td>Analysis of platform exports</td></tr>
+        <tr><td>Check is part of the daily process; backup analyst uses it</td><td>Self-reported</td></tr>
+        <tr><td>About 4.0 sigma (30 of 5,279, about 5,700 per million)</td><td>Calculated from exports</td></tr>
+        <tr><td>Demo figures</td><td>Synthetic (fictional company, fixed random seed)</td></tr>
+      </table>
+    </section>
+  </main>
+</div>
+<footer>Built by Saad Shaikh. Tools: a speech analytics engine, an evaluation system, Excel, browser-based tooling.</footer>
+
+<script>
+(function(){
+/* hero ledger */
+var R=[[1,'ok'],[2,'ok'],[3,'ok'],[4,'ok'],[5,'ok'],[6,'dup'],[7,'ok'],[8,'clk'],[9,'dup'],[10,'none'],[11,'ok'],[12,'ok']];
+var h='';
+R.forEach(function(r){var id='INT-'+(4400+r[0]),L='<span class="chip">'+id+'</span>',t,Rt;
+ if(r[1]==='ok'){t='matched';Rt='<span class="chip">EV-'+(7700+r[0])+'</span>'}
+ else if(r[1]==='dup'){t='scored twice';Rt='<span class="chip">EV-'+(7700+r[0])+'</span><span class="chip">EV-'+(7800+r[0])+'</span>'}
+ else if(r[1]==='clk'){t='clock +3 h, lands tomorrow';Rt='<span class="chip ghost">next day</span>'}
+ else{t='no evaluation';Rt='<span class="chip ghost">missing</span>'}
+ h+='<div class="row'+(r[1]==='ok'?'':' bad')+'"><div>'+L+'</div><div class="tag">'+t+'</div><div>'+Rt+'</div></div>'});
+document.getElementById('rows').innerHTML=h;
+
+/* pareto */
+var P=[['Duplicate scoring',76],['Unmatched chat/SMS IDs',20],['Time-zone offset',19],['New scorecards not ingesting',13],['Wrong scorecard mapping',10],['Count-rule mismatch',2]],tot=140,cum=0,o='';
+P.forEach(function(d,i){cum+=d[1];o+='<div class="bar'+(i?'':' top')+'"><span>'+d[0]+'</span><div class="track"><div class="fill" style="width:'+(d[1]/76*100)+'%"></div></div><span class="v">'+d[1]+' <i>('+Math.round(d[1]/tot*100)+'%)</i></span></div>'});
+document.getElementById('pareto').innerHTML=o;
+
+/* run chart */
+var NS='http://www.w3.org/2000/svg',B=getComputedStyle(document.documentElement).getPropertyValue('--blue').trim()||'#2a78d6',O=getComputedStyle(document.documentElement).getPropertyValue('--orange').trim()||'#eb6834';
+function el(p,n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.appendChild(e);return e}
+var D=[1,12,22,16,19,6,0,1,19,9,0,0],r=document.getElementById('run'),ax=46,ay=190,rs=140/24,st=58;
+el(r,'rect',{x:ax+10*st-st/2+4,y:16,width:2*st-8,height:174,fill:B,opacity:.12,rx:6});
+el(r,'text',{x:ax+10.5*st,y:34,'text-anchor':'middle'},'Stopped');
+var pts=[];D.forEach(function(v,i){var x=ax+i*st,y=ay-v*rs;pts.push(x+','+y);
+ el(r,'text',{x:x,y:y-9,'text-anchor':'middle','font-weight':'600'},v);
+ el(r,'text',{x:x,y:ay+18,'text-anchor':'middle'},(i+1)+' Nov')});
+el(r,'polyline',{points:pts.join(' '),fill:'none',stroke:B,'stroke-width':2.5});
+D.forEach(function(v,i){el(r,'circle',{cx:ax+i*st,cy:ay-v*rs,r:4.5,fill:v?O:B})});
+el(r,'line',{x1:ax-20,x2:750,y1:ay,y2:ay,stroke:'#8a95a6'});
+
+/* active section in the rail */
+var links=[].slice.call(document.querySelectorAll('.rail a')),secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+function mark(){var y=window.scrollY+260,cur=0;secs.forEach(function(s,i){if(s.offsetTop<=y)cur=i});links.forEach(function(a,i){a.classList.toggle('on',i===cur)})}
+window.addEventListener('scroll',mark,{passive:true});mark();
+})();
+</script>
+</body>
+</html>
